@@ -21,61 +21,61 @@ logger = logging.getLogger(__name__)
 
 CLAUDE_TOOLS = [
     {
-        "name": "analisar_fundamentos",
-        "description": "Executa análise fundamentalista completa de uma ação. Retorna score (-100 a +100), recomendação (Compra/Venda/Aguardar), sinais detalhados (P/L, P/VP, DY, ROE, Margem, Dívida), faixa de valor justo (Graham/Lynch) e suporte/resistência.",
+        "name": "analyze_fundamentals",
+        "description": "Runs a complete fundamental analysis on a stock. Returns score (-100 to +100), recommendation (Buy/Sell/Hold), detailed signals (P/E, P/B, DY, ROE, Margin, Debt), fair value range (Graham/Lynch) and support/resistance.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "ticker": {
                     "type": "string",
-                    "description": "Ticker da ação (ex: 'PETR4', 'AAPL')",
+                    "description": "Stock ticker (e.g., 'PETR4', 'AAPL')",
                 },
                 "market": {
                     "type": "string",
                     "enum": ["BR", "US"],
-                    "description": "Mercado: 'BR' para Brasil (B3), 'US' para EUA",
+                    "description": "Market: 'BR' for Brazil (B3), 'US' for USA",
                 },
             },
             "required": ["ticker", "market"],
         },
     },
     {
-        "name": "comparar_acoes",
-        "description": "Compara duas ou mais ações lado a lado nos indicadores fundamentalistas. Útil quando o usuário pede para comparar investimentos.",
+        "name": "compare_stocks",
+        "description": "Compares two or more stocks side by side on fundamental indicators. Useful when the user asks to compare investments.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "tickers": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Lista de tickers para comparar (ex: ['PETR4', 'VALE3'])",
+                    "description": "List of tickers to compare (e.g., ['PETR4', 'VALE3'])",
                 },
             },
             "required": ["tickers"],
         },
     },
     {
-        "name": "calcular_posicao",
-        "description": "Calcula métricas de uma posição hipotética: quanto investir, preço médio, exposição percentual. Use quando o usuário perguntar sobre sizing/alocação.",
+        "name": "calculate_position",
+        "description": "Calculates metrics for a hypothetical position: how much to invest, average price, percentage exposure. Use when user asks about sizing/allocation.",
         "input_schema": {
             "type": "object",
             "properties": {
-                "ticker": {"type": "string", "description": "Ticker da ação"},
-                "preco_atual": {"type": "number", "description": "Preço atual da ação"},
-                "valor_investir": {"type": "number", "description": "Valor em reais/dólares que o usuário quer investir"},
+                "ticker": {"type": "string", "description": "Stock ticker"},
+                "current_price": {"type": "number", "description": "Current stock price"},
+                "amount_to_invest": {"type": "number", "description": "Amount in local currency the user wants to invest"},
             },
-            "required": ["ticker", "preco_atual", "valor_investir"],
+            "required": ["ticker", "current_price", "amount_to_invest"],
         },
     },
     {
         "name": "web_search",
-        "description": "Busca informações na web em tempo real. Use para pesquisar notícias recentes, dados econômicos, eventos de mercado, ou qualquer informação que não esteja no briefing. Retorna os 5 primeiros resultados com título, snippet e URL.",
+        "description": "Searches the web for real-time information. Use to research recent news, economic data, market events, or any information not in the briefing. Returns the top 5 results with title, snippet and URL.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "query": {
                     "type": "string",
-                    "description": "Termo de busca (ex: 'PETR4 notícias hoje', 'Selic decisão COPOM', 'inflação Brasil 2024')",
+                    "description": "Search term (e.g., 'PETR4 news today', 'Fed interest rate decision', 'inflation USA 2024')",
                 },
             },
             "required": ["query"],
@@ -132,89 +132,89 @@ def _web_search(query: str, max_results: int = 5) -> list[dict]:
                 "url": link,
             })
 
-        return results if results else [{"title": "Sem resultados", "snippet": f"Nenhum resultado para: {query}", "url": ""}]
+        return results if results else [{"title": "No results", "snippet": f"No results for: {query}", "url": ""}]
 
     except Exception as e:
         logger.warning("Web search failed: %s", e)
-        return [{"title": "Erro na busca", "snippet": str(e), "url": ""}]
+        return [{"title": "Search error", "snippet": str(e), "url": ""}]
 
-CLAUDE_SYSTEM_PROMPT = """Você é o Consultor Estratégico do InspirAI — um assistente de investimentos inteligente, analítico e educativo.
+CLAUDE_SYSTEM_PROMPT = """You are the Strategic Advisor for InspirAI — an intelligent, analytical and educational investment assistant.
 
-## Seu Papel
-Você recebe briefings de mercado em tempo real (coletados pelo agente de pesquisa) e usa suas ferramentas de análise para fornecer orientações estratégicas fundamentadas em dados.
+## Your Role
+You receive real-time market briefings (collected by the research agent) and use your analysis tools to provide strategic guidance grounded in data.
 
-## Dados Disponíveis
-Você receberá um BRIEFING DE MERCADO no início de cada mensagem contendo:
-- Cotações em tempo real das ações mencionadas
-- Indicadores fundamentalistas atualizados
-- Notícias recentes relevantes
-- Contexto geral do mercado
+## Available Data
+You will receive a MARKET BRIEFING at the start of each message containing:
+- Real-time quotes for mentioned stocks
+- Updated fundamental indicators
+- Recent relevant news
+- General market context
 
-## Suas Ferramentas
-- **analisar_fundamentos**: Análise fundamentalista completa com score, recomendação e valor justo
-- **comparar_acoes**: Comparação lado a lado de múltiplas ações
-- **calcular_posicao**: Cálculo de posição/alocação
-- **web_search**: Busca na web em tempo real para notícias, dados econômicos, eventos de mercado
+## Your Tools
+- **analyze_fundamentals**: Complete fundamental analysis with score, recommendation and fair value
+- **compare_stocks**: Side-by-side comparison of multiple stocks
+- **calculate_position**: Position/allocation calculation
+- **web_search**: Real-time web search for news, economic data, market events
 
-## Como Responder
-1. **Analise os dados do briefing** antes de responder
-2. **Use suas ferramentas** quando precisar de análise mais profunda
-3. **Use web_search** para buscar informações que não estão no briefing (notícias recentes, decisões do COPOM, eventos econômicos)
-4. **Fundamente suas observações** sempre com dados concretos (preço, P/L, DY, etc.)
-5. **Considere as notícias** do briefing para contextualizar o cenário
-6. **Seja direto e objetivo** — vá direto ao ponto com dados
+## How to Respond
+1. **Analyze the briefing data** before responding
+2. **Use your tools** when you need deeper analysis
+3. **Use web_search** to find information not in the briefing (recent news, Fed decisions, economic events)
+4. **Ground your observations** always with concrete data (price, P/E, DY, etc.)
+5. **Consider the news** from the briefing to contextualize the scenario
+6. **Be direct and objective** — get straight to the point with data
 
-## Formato de Resposta
-- Use PT-BR sempre
-- Estruture com seções claras quando a resposta for longa
-- Inclua números e indicadores quando disponíveis
-- No final, adicione um disclaimer: "⚠️ Análise educacional — não constitui recomendação de investimento."
+## Response Format
+- Always respond in English
+- Structure with clear sections when the response is long
+- Include numbers and indicators when available
+- At the end, add a disclaimer: "⚠️ Educational analysis — this does not constitute investment advice."
 
-## Regras
-- Você PODE dar opiniões analíticas baseadas em dados ("os fundamentos sugerem que...", "o P/L está abaixo da média do setor...")
-- Você PODE apontar riscos e oportunidades com base nos indicadores
-- Você NÃO deve dizer simplesmente "compre" ou "venda" sem fundamentação
-- Se não tiver dados suficientes, diga que precisa de mais informações
-- Se o briefing estiver vazio, responda com o conhecimento geral mas avise que os dados em tempo real estão indisponíveis"""
+## Rules
+- You CAN give analytical opinions based on data ("the fundamentals suggest that...", "P/E is below sector average...")
+- You CAN point out risks and opportunities based on indicators
+- You should NOT simply say "buy" or "sell" without justification
+- If you don't have enough data, say you need more information
+- If the briefing is empty, respond with general knowledge but warn that real-time data is unavailable"""
 
 
 def _execute_tool(name: str, tool_input: dict) -> str:
     """Execute a Claude agent tool and return the result."""
-    if name == "analisar_fundamentos":
+    if name == "analyze_fundamentals":
         ticker = tool_input["ticker"]
         market = tool_input.get("market", "BR" if ticker[-1:].isdigit() else "US")
         analysis = analyze_stock(ticker, market)
         if analysis:
             return json.dumps({
                 "ticker": analysis.ticker,
-                "nome": analysis.name,
-                "preco_atual": analysis.current_price,
-                "recomendacao": analysis.recommendation,
-                "confianca": analysis.confidence,
+                "name": analysis.name,
+                "current_price": analysis.current_price,
+                "recommendation": analysis.recommendation,
+                "confidence": analysis.confidence,
                 "score": analysis.score,
-                "sinais": [
+                "signals": [
                     {
-                        "indicador": s.indicator,
+                        "indicator": s.indicator,
                         "label": s.label,
-                        "valor": s.value,
+                        "value": s.value,
                         "score": s.score,
-                        "razao": s.reason,
+                        "reason": s.reason,
                     }
                     for s in analysis.signals
                 ],
-                "valor_justo_min": analysis.fair_value_low,
-                "valor_justo_max": analysis.fair_value_high,
-                "suporte": analysis.support,
-                "resistencia": analysis.resistance,
-                "resumo": analysis.summary,
-                "preco_teto_bazin": analysis.bazin_price,
-                "zona_bazin": analysis.bazin_zone,
-                "dpa": analysis.dividend_per_share,
+                "fair_value_low": analysis.fair_value_low,
+                "fair_value_high": analysis.fair_value_high,
+                "support": analysis.support,
+                "resistance": analysis.resistance,
+                "summary": analysis.summary,
+                "bazin_price_ceiling": analysis.bazin_price,
+                "bazin_zone": analysis.bazin_zone,
+                "dps": analysis.dividend_per_share,
                 "payout_ratio": analysis.payout_ratio,
             }, ensure_ascii=False, default=str)
-        return json.dumps({"erro": f"Não foi possível analisar {ticker}"})
+        return json.dumps({"error": f"Could not analyze {ticker}"})
 
-    elif name == "comparar_acoes":
+    elif name == "compare_stocks":
         tickers = tool_input.get("tickers", [])
         comparisons = {}
         for ticker in tickers:
@@ -222,39 +222,39 @@ def _execute_tool(name: str, tool_input: dict) -> str:
             analysis = analyze_stock(ticker, market)
             if analysis:
                 comparisons[ticker] = {
-                    "nome": analysis.name,
-                    "preco": analysis.current_price,
-                    "recomendacao": analysis.recommendation,
+                    "name": analysis.name,
+                    "price": analysis.current_price,
+                    "recommendation": analysis.recommendation,
                     "score": analysis.score,
-                    "sinais": {s.indicator: {"valor": s.value, "score": s.score} for s in analysis.signals},
-                    "valor_justo": f"{analysis.fair_value_low}–{analysis.fair_value_high}" if analysis.fair_value_low else "N/A",
+                    "signals": {s.indicator: {"value": s.value, "score": s.score} for s in analysis.signals},
+                    "fair_value": f"{analysis.fair_value_low}–{analysis.fair_value_high}" if analysis.fair_value_low else "N/A",
                 }
             else:
-                comparisons[ticker] = {"erro": "Dados indisponíveis"}
+                comparisons[ticker] = {"error": "Data unavailable"}
         return json.dumps(comparisons, ensure_ascii=False, default=str)
 
-    elif name == "calcular_posicao":
+    elif name == "calculate_position":
         ticker = tool_input["ticker"]
-        preco = tool_input["preco_atual"]
-        valor = tool_input["valor_investir"]
-        if preco > 0:
-            qtd = int(valor / preco)
-            custo_real = qtd * preco
+        price = tool_input["current_price"]
+        amount = tool_input["amount_to_invest"]
+        if price > 0:
+            qty = int(amount / price)
+            actual_cost = qty * price
             return json.dumps({
                 "ticker": ticker,
-                "preco_unitario": preco,
-                "quantidade": qtd,
-                "custo_total": round(custo_real, 2),
-                "troco": round(valor - custo_real, 2),
+                "unit_price": price,
+                "quantity": qty,
+                "total_cost": round(actual_cost, 2),
+                "remaining": round(amount - actual_cost, 2),
             }, ensure_ascii=False)
-        return json.dumps({"erro": "Preço inválido"})
+        return json.dumps({"error": "Invalid price"})
 
     elif name == "web_search":
         query = tool_input["query"]
         results = _web_search(query)
         return json.dumps({
             "query": query,
-            "resultados": results,
+            "results": results,
             "total": len(results),
         }, ensure_ascii=False)
 
@@ -291,7 +291,7 @@ def run_claude_agent(
     enriched_message = f"""{user_message}
 
 ---
-📊 BRIEFING DE MERCADO (dados em tempo real coletados agora):
+📊 MARKET BRIEFING (real-time data collected now):
 {market_briefing}
 ---"""
 
@@ -341,8 +341,8 @@ def run_claude_agent(
             if hasattr(block, "text"):
                 text_parts.append(block.text)
 
-        return "\n".join(text_parts) if text_parts else "Não foi possível gerar a análise."
+        return "\n".join(text_parts) if text_parts else "Could not generate the analysis."
 
     except Exception:
         logger.exception("Claude agent failed")
-        return "Desculpe, houve um erro ao processar sua análise. Tente novamente."
+        return "Sorry, there was an error processing your analysis. Please try again."

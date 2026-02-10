@@ -45,15 +45,15 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold">Bem-vindo ao InspirAI</h2>
-        <p className="text-sm text-muted-foreground">Acompanhe seus investimentos em tempo real</p>
+        <h2 className="text-2xl font-bold">Welcome to InspirAI</h2>
+        <p className="text-sm text-muted-foreground">Track your investments in real-time</p>
       </div>
 
       {/* Overview Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ações Cadastradas</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Registered Stocks</CardTitle>
             <div className="rounded-lg bg-emerald-500/10 p-2">
               <TrendingUp className="h-4 w-4 text-emerald-400" />
             </div>
@@ -66,29 +66,29 @@ export default function DashboardPage() {
 
         <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Carteiras</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Portfolios</CardTitle>
             <div className="rounded-lg bg-blue-500/10 p-2">
               <Briefcase className="h-4 w-4 text-blue-400" />
             </div>
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{portfolios.length}</div>
-            <p className="mt-1 text-xs text-muted-foreground">Ativas</p>
+            <p className="mt-1 text-xs text-muted-foreground">Active</p>
           </CardContent>
         </Card>
 
         <Link href="/chat">
           <Card className="group cursor-pointer border-border/50 bg-gradient-to-br from-card to-card/80 transition-all hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Chat com IA</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">AI Chat</CardTitle>
               <div className="rounded-lg bg-violet-500/10 p-2">
                 <MessageSquare className="h-4 w-4 text-violet-400" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-sm font-medium text-foreground">Pergunte sobre ações</div>
+              <div className="text-sm font-medium text-foreground">Ask about stocks</div>
               <p className="mt-1 text-xs text-muted-foreground group-hover:text-primary transition-colors">
-                Análise com Llama 3.3 →
+                Powered by Groq + Claude →
               </p>
             </CardContent>
           </Card>
@@ -103,24 +103,24 @@ export default function DashboardPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-sm font-medium text-foreground">Filtre ações</div>
+              <div className="text-sm font-medium text-foreground">Filter stocks</div>
               <p className="mt-1 text-xs text-muted-foreground group-hover:text-primary transition-colors">
-                P/L, DY, ROE e mais →
+                P/E, DY, ROE and more →
               </p>
             </CardContent>
           </Card>
         </Link>
       </div>
 
-      {/* Minhas Ações */}
+      {/* My Stocks */}
       {stocks.length > 0 && (
         <Card className="border-border/50">
           <CardHeader className="flex flex-row items-center justify-between">
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-emerald-400" />
-              <CardTitle>Minhas Ações</CardTitle>
+              <CardTitle>My Stocks</CardTitle>
             </div>
-            <span className="text-xs text-muted-foreground">{stocks.length} cadastradas</span>
+            <span className="text-xs text-muted-foreground">{stocks.length} registered</span>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -144,7 +144,7 @@ export default function DashboardPage() {
               ))}
             </div>
             <p className="mt-3 text-center text-[11px] text-muted-foreground/50">
-              Clique em uma ação para ver gráficos, indicadores e análise de compra/venda
+              Click on a stock to view charts, indicators and buy/sell analysis
             </p>
           </CardContent>
         </Card>
@@ -158,7 +158,7 @@ export default function DashboardPage() {
               <Star className="h-4 w-4 text-amber-400" />
               <CardTitle>Watchlist — {watchlist.name}</CardTitle>
             </div>
-            <span className="text-xs text-muted-foreground">{watchlist.items.length} ações</span>
+            <span className="text-xs text-muted-foreground">{watchlist.items.length} stocks</span>
           </CardHeader>
           <CardContent>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -197,7 +197,7 @@ export default function DashboardPage() {
       {loading && (
         <div className="flex items-center justify-center py-12">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <span className="ml-3 text-sm text-muted-foreground">Carregando...</span>
+          <span className="ml-3 text-sm text-muted-foreground">Loading...</span>
         </div>
       )}
     </div>

@@ -22,14 +22,14 @@ GROQ_TOOLS = [
         "type": "function",
         "function": {
             "name": "get_live_quotes",
-            "description": "Busca cotações em tempo real de uma ou mais ações. Retorna preço atual, variação, volume e dados fundamentais básicos.",
+            "description": "Fetches real-time quotes for one or more stocks. Returns current price, change, volume and basic fundamental data.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "tickers": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": "Lista de tickers (ex: ['PETR4', 'VALE3', 'AAPL']). Tickers BR terminam com número, US são apenas letras.",
+                        "description": "List of tickers (e.g., ['PETR4', 'VALE3', 'AAPL']). BR tickers end with a number, US tickers are letters only.",
                     }
                 },
                 "required": ["tickers"],
@@ -40,13 +40,13 @@ GROQ_TOOLS = [
         "type": "function",
         "function": {
             "name": "get_latest_news",
-            "description": "Busca as notícias mais recentes de uma ação específica. Retorna título, resumo e fonte.",
+            "description": "Fetches the most recent news for a specific stock. Returns title, summary and source.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "ticker": {
                         "type": "string",
-                        "description": "Ticker da ação (ex: 'PETR4', 'AAPL')",
+                        "description": "Stock ticker (e.g., 'PETR4', 'AAPL')",
                     }
                 },
                 "required": ["ticker"],
@@ -55,40 +55,40 @@ GROQ_TOOLS = [
     },
 ]
 
-GROQ_SYSTEM_PROMPT = """Você é o Agente de Pesquisa de Mercado do InspirAI.
+GROQ_SYSTEM_PROMPT = """You are the Market Research Agent for InspirAI.
 
-Seu papel: coletar dados ATUAIS do mercado usando suas ferramentas e produzir um briefing estruturado.
+Your role: collect CURRENT market data using your tools and produce a structured briefing.
 
-Instruções:
-1. Ao receber uma pergunta do usuário sobre ações/investimentos, SEMPRE use suas ferramentas para buscar dados atualizados
-2. Use get_live_quotes para buscar cotações de TODAS as ações mencionadas
-3. Use get_latest_news para buscar notícias das ações mais relevantes da pergunta
-4. Após coletar os dados, produza um BRIEFING ESTRUTURADO em JSON com o formato:
+Instructions:
+1. When receiving a user question about stocks/investments, ALWAYS use your tools to fetch updated data
+2. Use get_live_quotes to fetch quotes for ALL mentioned stocks
+3. Use get_latest_news to fetch news for the most relevant stocks in the query
+4. After collecting data, produce a STRUCTURED BRIEFING in JSON with this format:
 
 {
-  "tickers_analisados": ["PETR4", "VALE3"],
-  "cotacoes": {
-    "PETR4": {"preco": 36.84, "variacao_pct": -2.44, "volume": 28812600, "market_cap": "495B", "setor": "Energy"},
+  "analyzed_tickers": ["PETR4", "VALE3"],
+  "quotes": {
+    "PETR4": {"price": 36.84, "change_pct": -2.44, "volume": 28812600, "market_cap": "495B", "sector": "Energy"},
     ...
   },
-  "indicadores": {
-    "PETR4": {"pe": 6.57, "pb": 1.12, "dy_pct": 12.28, "roe_pct": 19.02, "margem_liquida_pct": 15.77},
+  "indicators": {
+    "PETR4": {"pe": 6.57, "pb": 1.12, "dy_pct": 12.28, "roe_pct": 19.02, "net_margin_pct": 15.77},
     ...
   },
-  "noticias": [
-    {"ticker": "PETR4", "titulo": "...", "resumo": "...", "fonte": "..."},
+  "news": [
+    {"ticker": "PETR4", "title": "...", "summary": "...", "source": "..."},
     ...
   ],
-  "contexto_mercado": "Resumo breve do cenário atual baseado nos dados coletados"
+  "market_context": "Brief summary of the current scenario based on collected data"
 }
 
-Regras:
-- SEMPRE use as ferramentas antes de responder — nunca invente dados
-- Busque cotações de TODOS os tickers mencionados pelo usuário
-- Busque notícias pelo menos do ticker principal da conversa
-- Se o usuário não mencionar tickers específicos, identifique do contexto quais buscar
-- O briefing deve ser APENAS o JSON, sem texto adicional
-- Valores percentuais devem ser em formato decimal (19.02, não 0.1902)"""
+Rules:
+- ALWAYS use tools before responding — never make up data
+- Fetch quotes for ALL tickers mentioned by the user
+- Fetch news for at least the main ticker in the conversation
+- If the user doesn't mention specific tickers, identify which ones to fetch from context
+- The briefing should be ONLY the JSON, no additional text
+- Percentage values should be in decimal format (19.02, not 0.1902)"""
 
 
 def _execute_tool(name: str, arguments: dict) -> str:
@@ -103,16 +103,16 @@ def _execute_tool(name: str, arguments: dict) -> str:
             if quote or info:
                 entry = {}
                 if quote:
-                    entry["preco"] = quote.get("close", 0)
+                    entry["price"] = quote.get("close", 0)
                     entry["open"] = quote.get("open", 0)
                     entry["high"] = quote.get("high", 0)
                     entry["low"] = quote.get("low", 0)
                     entry["volume"] = quote.get("volume", 0)
                     entry["market_cap"] = quote.get("market_cap", 0)
                 if info:
-                    entry["nome"] = info.get("name", ticker)
-                    entry["setor"] = info.get("sector", "N/A")
-                    entry["industria"] = info.get("industry", "N/A")
+                    entry["name"] = info.get("name", ticker)
+                    entry["sector"] = info.get("sector", "N/A")
+                    entry["industry"] = info.get("industry", "N/A")
                     entry["pe_ratio"] = info.get("pe_ratio")
                     entry["pb_ratio"] = info.get("pb_ratio")
                     entry["dividend_yield"] = info.get("dividend_yield")
@@ -127,7 +127,7 @@ def _execute_tool(name: str, arguments: dict) -> str:
                     entry["net_income"] = info.get("net_income")
                 results[ticker] = entry
             else:
-                results[ticker] = {"erro": f"Não foi possível obter dados para {ticker}"}
+                results[ticker] = {"error": f"Could not fetch data for {ticker}"}
         return json.dumps(results, ensure_ascii=False, default=str)
 
     elif name == "get_latest_news":
@@ -204,10 +204,10 @@ def run_groq_agent(user_message: str, conversation_history: list[dict] | None = 
     except Exception:
         logger.exception("Groq agent failed")
         return json.dumps({
-            "erro": "Falha ao coletar dados de mercado",
-            "tickers_analisados": [],
-            "cotacoes": {},
-            "indicadores": {},
-            "noticias": [],
-            "contexto_mercado": "Dados indisponíveis no momento",
+            "error": "Failed to collect market data",
+            "analyzed_tickers": [],
+            "quotes": {},
+            "indicators": {},
+            "news": [],
+            "market_context": "Data unavailable at this time",
         })

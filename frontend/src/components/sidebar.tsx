@@ -16,10 +16,10 @@ import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/chat", label: "Chat IA", icon: MessageSquare },
+  { href: "/chat", label: "AI Chat", icon: MessageSquare },
   { href: "/screener", label: "Screener", icon: Filter },
   { href: "/portfolio", label: "Portfolio", icon: Briefcase },
-  { href: "/news", label: "Notícias", icon: Newspaper },
+  { href: "/news", label: "News", icon: Newspaper },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
 ];
 
@@ -73,9 +73,9 @@ export function Sidebar() {
       <div className="border-t border-border/50 px-4 py-3">
         <div className="flex items-center gap-2">
           <Activity className="h-3 w-3 animate-pulse text-emerald-400" />
-          <span className="text-[11px] text-muted-foreground">Mercado aberto</span>
+          <span className="text-[11px] text-muted-foreground">Market open</span>
         </div>
-        <p className="mt-1 text-[10px] text-muted-foreground/60">v0.2.0</p>
+        <p className="mt-1 text-[10px] text-muted-foreground/60">v1.0.0</p>
       </div>
     </aside>
   );

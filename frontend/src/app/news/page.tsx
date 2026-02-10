@@ -20,11 +20,11 @@ function timeAgo(dateStr: string): string {
   const date = new Date(dateStr);
   const diff = Math.floor((now.getTime() - date.getTime()) / 1000);
 
-  if (diff < 60) return "agora";
-  if (diff < 3600) return `${Math.floor(diff / 60)}min`;
+  if (diff < 60) return "now";
+  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
   if (diff < 604800) return `${Math.floor(diff / 86400)}d`;
-  return date.toLocaleDateString("pt-BR");
+  return date.toLocaleDateString("en-US");
 }
 
 export default function NewsPage() {
@@ -46,7 +46,7 @@ export default function NewsPage() {
       setNews(data);
       setActiveTicker(t);
     } catch {
-      setError("Ação não encontrada ou sem notícias disponíveis.");
+      setError("Stock not found or no news available.");
       setNews([]);
     } finally {
       setLoading(false);
@@ -70,7 +70,7 @@ export default function NewsPage() {
                 type="text"
                 value={ticker}
                 onChange={(e) => setTicker(e.target.value.toUpperCase())}
-                placeholder="Digite o ticker (ex: VALE3, AAPL, PETR4)"
+                placeholder="Enter ticker (e.g. VALE3, AAPL, PETR4)"
                 className="w-full rounded-xl border border-border/50 bg-background py-2.5 pl-10 pr-4 text-sm transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
@@ -80,7 +80,7 @@ export default function NewsPage() {
               ) : (
                 <Newspaper className="h-4 w-4" />
               )}
-              Buscar
+              Search
             </Button>
           </form>
 
@@ -109,9 +109,9 @@ export default function NewsPage() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
             <Newspaper className="h-8 w-8 text-primary" />
           </div>
-          <h3 className="mt-4 text-lg font-semibold">Feed de Notícias</h3>
+          <h3 className="mt-4 text-lg font-semibold">News Feed</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            Pesquise uma ação para ver as notícias mais recentes de fontes confiáveis
+            Search for a stock to see the latest news from trusted sources
           </p>
           <div className="mt-4 flex items-center justify-center gap-4 text-xs text-muted-foreground/60">
             <span className="flex items-center gap-1"><Globe className="h-3 w-3" /> Yahoo Finance</span>
@@ -125,7 +125,7 @@ export default function NewsPage() {
       {loading && (
         <div className="flex items-center justify-center py-16">
           <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <span className="ml-3 text-sm text-muted-foreground">Buscando notícias de {ticker}...</span>
+          <span className="ml-3 text-sm text-muted-foreground">Fetching news for {ticker}...</span>
         </div>
       )}
 
@@ -144,10 +144,10 @@ export default function NewsPage() {
             <div className="flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-primary" />
               <h3 className="text-sm font-semibold">
-                {activeTicker} — {news.length} notícias
+                {activeTicker} — {news.length} articles
               </h3>
             </div>
-            <span className="text-xs text-muted-foreground">Fontes verificadas</span>
+            <span className="text-xs text-muted-foreground">Verified sources</span>
           </div>
 
           {/* Timeline */}
@@ -191,7 +191,7 @@ export default function NewsPage() {
                     {/* Footer */}
                     <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground/50 group-hover:text-primary/60 transition-colors">
                       <ExternalLink className="h-3 w-3" />
-                      <span>Ler artigo completo</span>
+                      <span>Read full article</span>
                     </div>
                   </div>
 
@@ -226,7 +226,7 @@ export default function NewsPage() {
         <div className="py-12 text-center">
           <Newspaper className="mx-auto h-10 w-10 text-muted-foreground/30" />
           <p className="mt-3 text-sm text-muted-foreground">
-            Nenhuma notícia encontrada para {activeTicker}
+            No news found for {activeTicker}
           </p>
         </div>
       )}

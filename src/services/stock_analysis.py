@@ -22,8 +22,8 @@ class StockAnalysis:
     ticker: str
     name: str
     current_price: float
-    recommendation: str  # "Compra", "Venda", "Aguardar"
-    confidence: str  # "Alta", "Média", "Baixa"
+    recommendation: str  # "Buy", "Sell", "Hold"
+    confidence: str  # "High", "Medium", "Low"
     score: float  # -100 to +100
     signals: list[AnalysisSignal]
     fair_value_low: float | None
@@ -32,101 +32,101 @@ class StockAnalysis:
     resistance: float | None
     summary: str
     # Bazin/Barsi
-    bazin_price: float | None  # Preço teto Bazin (DPA / 0.06)
+    bazin_price: float | None  # Bazin price ceiling (DPS / 0.06)
     bazin_zone: str | None  # "below" | "fair" | "above"
-    dividend_per_share: float | None  # DPA (últimos 12 meses)
+    dividend_per_share: float | None  # DPS (last 12 months)
     payout_ratio: float | None
 
 
 def _score_pe(pe: float | None, sector: str | None) -> AnalysisSignal:
     """Score P/E ratio."""
     if pe is None:
-        return AnalysisSignal("P/L", "P/L", None, 0, "Dado indisponível")
+        return AnalysisSignal("P/E", "P/E", None, 0, "Data unavailable")
     if pe < 0:
-        return AnalysisSignal("P/L", "P/L", pe, -2, f"P/L negativo ({pe:.1f}) — empresa com prejuízo")
+        return AnalysisSignal("P/E", "P/E", pe, -2, f"Negative P/E ({pe:.1f}) — company at loss")
     if pe < 8:
-        return AnalysisSignal("P/L", "P/L", pe, 2, f"P/L muito baixo ({pe:.1f}) — pode estar barata")
+        return AnalysisSignal("P/E", "P/E", pe, 2, f"Very low P/E ({pe:.1f}) — may be undervalued")
     if pe < 15:
-        return AnalysisSignal("P/L", "P/L", pe, 1, f"P/L razoável ({pe:.1f}) — preço justo")
+        return AnalysisSignal("P/E", "P/E", pe, 1, f"Reasonable P/E ({pe:.1f}) — fair price")
     if pe < 25:
-        return AnalysisSignal("P/L", "P/L", pe, 0, f"P/L moderado ({pe:.1f}) — precifiação mediana")
+        return AnalysisSignal("P/E", "P/E", pe, 0, f"Moderate P/E ({pe:.1f}) — median pricing")
     if pe < 40:
-        return AnalysisSignal("P/L", "P/L", pe, -1, f"P/L alto ({pe:.1f}) — pode estar cara")
-    return AnalysisSignal("P/L", "P/L", pe, -2, f"P/L muito alto ({pe:.1f}) — sobrevalorizada")
+        return AnalysisSignal("P/E", "P/E", pe, -1, f"High P/E ({pe:.1f}) — may be overvalued")
+    return AnalysisSignal("P/E", "P/E", pe, -2, f"Very high P/E ({pe:.1f}) — overvalued")
 
 
 def _score_pb(pb: float | None) -> AnalysisSignal:
     """Score P/B ratio."""
     if pb is None:
-        return AnalysisSignal("P/VP", "P/VP", None, 0, "Dado indisponível")
+        return AnalysisSignal("P/B", "P/B", None, 0, "Data unavailable")
     if pb < 1:
-        return AnalysisSignal("P/VP", "P/VP", pb, 2, f"P/VP abaixo de 1 ({pb:.2f}) — abaixo do valor patrimonial")
+        return AnalysisSignal("P/B", "P/B", pb, 2, f"P/B below 1 ({pb:.2f}) — below book value")
     if pb < 2:
-        return AnalysisSignal("P/VP", "P/VP", pb, 1, f"P/VP razoável ({pb:.2f})")
+        return AnalysisSignal("P/B", "P/B", pb, 1, f"Reasonable P/B ({pb:.2f})")
     if pb < 5:
-        return AnalysisSignal("P/VP", "P/VP", pb, 0, f"P/VP moderado ({pb:.2f})")
-    return AnalysisSignal("P/VP", "P/VP", pb, -1, f"P/VP alto ({pb:.2f}) — prêmio significativo")
+        return AnalysisSignal("P/B", "P/B", pb, 0, f"Moderate P/B ({pb:.2f})")
+    return AnalysisSignal("P/B", "P/B", pb, -1, f"High P/B ({pb:.2f}) — significant premium")
 
 
 def _score_dy(dy: float | None) -> AnalysisSignal:
     """Score dividend yield (input as decimal, e.g., 0.05 = 5%)."""
     if dy is None:
-        return AnalysisSignal("DY", "Dividend Yield", None, 0, "Dado indisponível")
+        return AnalysisSignal("DY", "Dividend Yield", None, 0, "Data unavailable")
     pct = dy * 100 if dy < 1 else dy
     if pct > 8:
-        return AnalysisSignal("DY", "Dividend Yield", pct, 2, f"DY excelente ({pct:.1f}%) — ótimo para renda passiva")
+        return AnalysisSignal("DY", "Dividend Yield", pct, 2, f"Excellent DY ({pct:.1f}%) — great for passive income")
     if pct > 5:
-        return AnalysisSignal("DY", "Dividend Yield", pct, 1, f"DY bom ({pct:.1f}%)")
+        return AnalysisSignal("DY", "Dividend Yield", pct, 1, f"Good DY ({pct:.1f}%)")
     if pct > 2:
-        return AnalysisSignal("DY", "Dividend Yield", pct, 0, f"DY moderado ({pct:.1f}%)")
+        return AnalysisSignal("DY", "Dividend Yield", pct, 0, f"Moderate DY ({pct:.1f}%)")
     if pct > 0:
-        return AnalysisSignal("DY", "Dividend Yield", pct, -1, f"DY baixo ({pct:.1f}%)")
-    return AnalysisSignal("DY", "Dividend Yield", pct, -1, "Não paga dividendos")
+        return AnalysisSignal("DY", "Dividend Yield", pct, -1, f"Low DY ({pct:.1f}%)")
+    return AnalysisSignal("DY", "Dividend Yield", pct, -1, "No dividends paid")
 
 
 def _score_roe(roe: float | None) -> AnalysisSignal:
     """Score ROE (input as decimal)."""
     if roe is None:
-        return AnalysisSignal("ROE", "ROE", None, 0, "Dado indisponível")
+        return AnalysisSignal("ROE", "ROE", None, 0, "Data unavailable")
     pct = roe * 100 if abs(roe) < 1 else roe
     if pct > 20:
-        return AnalysisSignal("ROE", "ROE", pct, 2, f"ROE excelente ({pct:.1f}%) — alta rentabilidade")
+        return AnalysisSignal("ROE", "ROE", pct, 2, f"Excellent ROE ({pct:.1f}%) — high profitability")
     if pct > 15:
-        return AnalysisSignal("ROE", "ROE", pct, 1, f"ROE bom ({pct:.1f}%)")
+        return AnalysisSignal("ROE", "ROE", pct, 1, f"Good ROE ({pct:.1f}%)")
     if pct > 8:
-        return AnalysisSignal("ROE", "ROE", pct, 0, f"ROE razoável ({pct:.1f}%)")
+        return AnalysisSignal("ROE", "ROE", pct, 0, f"Reasonable ROE ({pct:.1f}%)")
     if pct > 0:
-        return AnalysisSignal("ROE", "ROE", pct, -1, f"ROE baixo ({pct:.1f}%)")
-    return AnalysisSignal("ROE", "ROE", pct, -2, f"ROE negativo ({pct:.1f}%) — prejuízo")
+        return AnalysisSignal("ROE", "ROE", pct, -1, f"Low ROE ({pct:.1f}%)")
+    return AnalysisSignal("ROE", "ROE", pct, -2, f"Negative ROE ({pct:.1f}%) — at loss")
 
 
 def _score_margin(margin: float | None) -> AnalysisSignal:
     """Score net margin."""
     if margin is None:
-        return AnalysisSignal("Margem", "Margem Líquida", None, 0, "Dado indisponível")
+        return AnalysisSignal("Margin", "Net Margin", None, 0, "Data unavailable")
     pct = margin * 100 if abs(margin) < 1 else margin
     if pct > 20:
-        return AnalysisSignal("Margem", "Margem Líquida", pct, 2, f"Margem excelente ({pct:.1f}%)")
+        return AnalysisSignal("Margin", "Net Margin", pct, 2, f"Excellent margin ({pct:.1f}%)")
     if pct > 10:
-        return AnalysisSignal("Margem", "Margem Líquida", pct, 1, f"Margem boa ({pct:.1f}%)")
+        return AnalysisSignal("Margin", "Net Margin", pct, 1, f"Good margin ({pct:.1f}%)")
     if pct > 5:
-        return AnalysisSignal("Margem", "Margem Líquida", pct, 0, f"Margem razoável ({pct:.1f}%)")
+        return AnalysisSignal("Margin", "Net Margin", pct, 0, f"Reasonable margin ({pct:.1f}%)")
     if pct > 0:
-        return AnalysisSignal("Margem", "Margem Líquida", pct, -1, f"Margem baixa ({pct:.1f}%)")
-    return AnalysisSignal("Margem", "Margem Líquida", pct, -2, f"Margem negativa ({pct:.1f}%)")
+        return AnalysisSignal("Margin", "Net Margin", pct, -1, f"Low margin ({pct:.1f}%)")
+    return AnalysisSignal("Margin", "Net Margin", pct, -2, f"Negative margin ({pct:.1f}%)")
 
 
 def _score_debt(debt_to_equity: float | None) -> AnalysisSignal:
     """Score debt to equity."""
     if debt_to_equity is None:
-        return AnalysisSignal("Dívida", "Dívida/PL", None, 0, "Dado indisponível")
+        return AnalysisSignal("Debt", "Debt/Equity", None, 0, "Data unavailable")
     if debt_to_equity < 30:
-        return AnalysisSignal("Dívida", "Dívida/PL", debt_to_equity, 2, f"Baixo endividamento ({debt_to_equity:.0f}%)")
+        return AnalysisSignal("Debt", "Debt/Equity", debt_to_equity, 2, f"Low debt ({debt_to_equity:.0f}%)")
     if debt_to_equity < 80:
-        return AnalysisSignal("Dívida", "Dívida/PL", debt_to_equity, 1, f"Endividamento moderado ({debt_to_equity:.0f}%)")
+        return AnalysisSignal("Debt", "Debt/Equity", debt_to_equity, 1, f"Moderate debt ({debt_to_equity:.0f}%)")
     if debt_to_equity < 150:
-        return AnalysisSignal("Dívida", "Dívida/PL", debt_to_equity, 0, f"Endividamento elevado ({debt_to_equity:.0f}%)")
-    return AnalysisSignal("Dívida", "Dívida/PL", debt_to_equity, -1, f"Endividamento alto ({debt_to_equity:.0f}%)")
+        return AnalysisSignal("Debt", "Debt/Equity", debt_to_equity, 0, f"Elevated debt ({debt_to_equity:.0f}%)")
+    return AnalysisSignal("Debt", "Debt/Equity", debt_to_equity, -1, f"High debt ({debt_to_equity:.0f}%)")
 
 
 def _calc_support_resistance(history: list[dict]) -> tuple[float | None, float | None]:
@@ -172,41 +172,41 @@ def _calc_bazin_price(info: dict, current_price: float) -> tuple[float | None, s
     """
     Calculate Bazin/Barsi price ceiling.
 
-    Formula: Preço Teto = DPA / 0.06
-    Where DPA = Dividend Per Share (last 12 months)
+    Formula: Price Ceiling = DPS / 0.06
+    Where DPS = Dividend Per Share (last 12 months)
     The 6% yield target is the minimum acceptable return per Bazin's method.
 
-    Returns: (bazin_price, zone, dpa)
+    Returns: (bazin_price, zone, dps)
     """
     dy = info.get("dividend_yield")  # decimal (e.g., 0.05 = 5%)
     eps = info.get("eps")
     payout = info.get("payout_ratio")  # decimal
 
-    # Try to calculate DPA from dividend_yield * current_price
+    # Try to calculate DPS from dividend_yield * current_price
     # Note: yfinance returns DY as percentage (12.28) for some tickers, decimal (0.1228) for others
-    dpa = None
+    dps = None
     if dy is not None and current_price > 0:
         dy_decimal = dy / 100 if dy >= 1 else dy
-        dpa = dy_decimal * current_price  # DPA = DY * Price
+        dps = dy_decimal * current_price  # DPS = DY * Price
     elif eps and payout:
-        dpa = eps * payout  # DPA = EPS * Payout Ratio
+        dps = eps * payout  # DPS = EPS * Payout Ratio
 
-    if dpa is None or dpa <= 0:
+    if dps is None or dps <= 0:
         return None, None, None
 
-    # Bazin formula: Preço Teto = DPA / 0.06
-    bazin_price = round(dpa / 0.06, 2)
+    # Bazin formula: Price Ceiling = DPS / 0.06
+    bazin_price = round(dps / 0.06, 2)
 
     # Determine price zone
     margin = 0.10  # 10% tolerance
     if current_price <= bazin_price * (1 - margin):
-        zone = "below"  # Abaixo do preço teto — oportunidade
+        zone = "below"  # Below price ceiling — opportunity
     elif current_price >= bazin_price * (1 + margin):
-        zone = "above"  # Acima do preço teto — caro
+        zone = "above"  # Above price ceiling — expensive
     else:
-        zone = "fair"  # Próximo do preço teto
+        zone = "fair"  # Near price ceiling
 
-    return bazin_price, zone, round(dpa, 2)
+    return bazin_price, zone, round(dps, 2)
 
 
 def analyze_stock(ticker: str, market: str = "BR") -> StockAnalysis | None:
@@ -247,49 +247,49 @@ def analyze_stock(ticker: str, market: str = "BR") -> StockAnalysis | None:
 
     # Determine recommendation
     if score >= 40:
-        recommendation = "Compra"
-        confidence = "Alta" if score >= 60 else "Média"
+        recommendation = "Buy"
+        confidence = "High" if score >= 60 else "Medium"
     elif score >= 10:
-        recommendation = "Compra"
-        confidence = "Baixa"
+        recommendation = "Buy"
+        confidence = "Low"
     elif score <= -40:
-        recommendation = "Venda"
-        confidence = "Alta" if score <= -60 else "Média"
+        recommendation = "Sell"
+        confidence = "High" if score <= -60 else "Medium"
     elif score <= -10:
-        recommendation = "Venda"
-        confidence = "Baixa"
+        recommendation = "Sell"
+        confidence = "Low"
     else:
-        recommendation = "Aguardar"
-        confidence = "Média"
+        recommendation = "Hold"
+        confidence = "Medium"
 
     # Support/resistance and fair value
     support, resistance = _calc_support_resistance(history)
     fair_low, fair_high = _estimate_fair_value(info, current_price)
 
     # Bazin/Barsi price ceiling
-    bazin_price, bazin_zone, dpa = _calc_bazin_price(info, current_price)
+    bazin_price, bazin_zone, dps = _calc_bazin_price(info, current_price)
     payout = info.get("payout_ratio")
 
     # Build summary
     positive = [s for s in signals if s.score > 0]
     negative = [s for s in signals if s.score < 0]
 
-    parts = [f"Análise fundamentalista de {ticker} ({name})."]
+    parts = [f"Fundamental analysis of {ticker} ({name})."]
     if positive:
-        parts.append(f"Pontos fortes: {', '.join(s.indicator for s in positive)}.")
+        parts.append(f"Strengths: {', '.join(s.indicator for s in positive)}.")
     if negative:
-        parts.append(f"Pontos fracos: {', '.join(s.indicator for s in negative)}.")
+        parts.append(f"Weaknesses: {', '.join(s.indicator for s in negative)}.")
 
     if support and resistance:
-        parts.append(f"Suporte em {support:.2f}, resistência em {resistance:.2f}.")
+        parts.append(f"Support at {support:.2f}, resistance at {resistance:.2f}.")
 
     if fair_low and fair_high:
         if current_price < fair_low:
-            parts.append(f"Preço atual ({current_price:.2f}) está ABAIXO do valor justo estimado ({fair_low:.2f}–{fair_high:.2f}).")
+            parts.append(f"Current price ({current_price:.2f}) is BELOW estimated fair value ({fair_low:.2f}–{fair_high:.2f}).")
         elif current_price > fair_high:
-            parts.append(f"Preço atual ({current_price:.2f}) está ACIMA do valor justo estimado ({fair_low:.2f}–{fair_high:.2f}).")
+            parts.append(f"Current price ({current_price:.2f}) is ABOVE estimated fair value ({fair_low:.2f}–{fair_high:.2f}).")
         else:
-            parts.append(f"Preço atual ({current_price:.2f}) está dentro da faixa de valor justo ({fair_low:.2f}–{fair_high:.2f}).")
+            parts.append(f"Current price ({current_price:.2f}) is within fair value range ({fair_low:.2f}–{fair_high:.2f}).")
 
     summary = " ".join(parts)
 
@@ -308,6 +308,6 @@ def analyze_stock(ticker: str, market: str = "BR") -> StockAnalysis | None:
         summary=summary,
         bazin_price=bazin_price,
         bazin_zone=bazin_zone,
-        dividend_per_share=dpa,
+        dividend_per_share=dps,
         payout_ratio=payout,
     )

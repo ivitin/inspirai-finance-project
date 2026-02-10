@@ -14,13 +14,15 @@ import {
 import { api, type StockDetail, type StockQuote, type StockAnalysis } from "@/lib/api";
 import { formatCurrency, formatPct, formatCompact, formatDate, gainLossColor } from "@/lib/format";
 import {
-  LineChart,
-  Line,
+  ComposedChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Cell,
+  ReferenceLine,
 } from "recharts";
 import {
   TrendingUp,
@@ -87,7 +89,7 @@ export default function StockDetailPage() {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        <span className="ml-3 text-sm text-muted-foreground">Carregando...</span>
+        <span className="ml-3 text-sm text-muted-foreground">Loading...</span>
       </div>
     );
   }
@@ -96,7 +98,7 @@ export default function StockDetailPage() {
     return (
       <div className="py-24 text-center">
         <TrendingDown className="mx-auto h-10 w-10 text-muted-foreground/30" />
-        <p className="mt-3 text-muted-foreground">Ação não encontrada.</p>
+        <p className="mt-3 text-muted-foreground">Stock not found.</p>
       </div>
     );
   }
@@ -104,30 +106,48 @@ export default function StockDetailPage() {
   const q = stock.latest_quote;
   const ind = stock.latest_indicator;
 
-  const chartData = history.map((h) => ({
-    date: h.date,
-    close: h.close,
-  }));
+  // Prepare candlestick data
+  const chartData = history.map((h) => {
+    const open = h.open ?? 0;
+    const close = h.close ?? 0;
+    const high = h.high ?? Math.max(open, close);
+    const low = h.low ?? Math.min(open, close);
+    const isGreen = close >= open;
+
+    return {
+      date: h.date,
+      open,
+      high,
+      low,
+      close,
+      // For candlestick body: [bottom, top] of the body
+      body: isGreen ? [open, close] : [close, open],
+      // For wicks
+      wickHigh: high,
+      wickLow: low,
+      isGreen,
+    };
+  });
 
   const isPositive = q?.change_pct != null && q.change_pct > 0;
   const isNegative = q?.change_pct != null && q.change_pct < 0;
 
   const recColors: Record<string, string> = {
-    Compra: "text-emerald-400",
-    Venda: "text-red-400",
-    Aguardar: "text-amber-400",
+    Buy: "text-emerald-400",
+    Sell: "text-red-400",
+    Hold: "text-amber-400",
   };
 
   const recBg: Record<string, string> = {
-    Compra: "bg-emerald-500/10 border-emerald-500/20",
-    Venda: "bg-red-500/10 border-red-500/20",
-    Aguardar: "bg-amber-500/10 border-amber-500/20",
+    Buy: "bg-emerald-500/10 border-emerald-500/20",
+    Sell: "bg-red-500/10 border-red-500/20",
+    Hold: "bg-amber-500/10 border-amber-500/20",
   };
 
   const confColors: Record<string, string> = {
-    Alta: "bg-emerald-500/20 text-emerald-400",
-    Média: "bg-amber-500/20 text-amber-400",
-    Baixa: "bg-muted text-muted-foreground",
+    High: "bg-emerald-500/20 text-emerald-400",
+    Medium: "bg-amber-500/20 text-amber-400",
+    Low: "bg-muted text-muted-foreground",
   };
 
   function scoreBarColor(score: number): string {
@@ -174,7 +194,7 @@ export default function StockDetailPage() {
         <div className="grid gap-4 md:grid-cols-4">
           <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Abertura</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Open</CardTitle>
               <div className="rounded-lg bg-blue-500/10 p-2">
                 <DollarSign className="h-4 w-4 text-blue-400" />
               </div>
@@ -185,7 +205,7 @@ export default function StockDetailPage() {
           </Card>
           <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Máxima</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">High</CardTitle>
               <div className="rounded-lg bg-emerald-500/10 p-2">
                 <TrendingUp className="h-4 w-4 text-emerald-400" />
               </div>
@@ -196,7 +216,7 @@ export default function StockDetailPage() {
           </Card>
           <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Mínima</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Low</CardTitle>
               <div className="rounded-lg bg-red-500/10 p-2">
                 <TrendingDown className="h-4 w-4 text-red-400" />
               </div>
@@ -224,7 +244,7 @@ export default function StockDetailPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-primary" />
-            Análise Fundamentalista
+            Fundamental Analysis
           </CardTitle>
           {!analysis && (
             <Button
@@ -236,12 +256,12 @@ export default function StockDetailPage() {
               {analysisLoading ? (
                 <>
                   <div className="h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                  Analisando...
+                  Analyzing...
                 </>
               ) : (
                 <>
                   <Zap className="h-4 w-4" />
-                  Analisar
+                  Analyze
                 </>
               )}
             </Button>
@@ -252,10 +272,10 @@ export default function StockDetailPage() {
             <div className="py-8 text-center">
               <Target className="mx-auto h-10 w-10 text-muted-foreground/30" />
               <p className="mt-3 text-sm text-muted-foreground">
-                Clique em &quot;Analisar&quot; para gerar recomendação de compra/venda/hold
+                Click &quot;Analyze&quot; to generate buy/sell/hold recommendation
               </p>
               <p className="mt-1 text-xs text-muted-foreground/60">
-                Baseado em P/L, P/VP, DY, ROE, margem líquida e endividamento
+                Based on P/E, P/B, DY, ROE, net margin and debt ratio
               </p>
             </div>
           )}
@@ -263,7 +283,7 @@ export default function StockDetailPage() {
           {analysisLoading && (
             <div className="flex items-center justify-center py-12">
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <span className="ml-3 text-sm text-muted-foreground">Analisando fundamentos em tempo real...</span>
+              <span className="ml-3 text-sm text-muted-foreground">Analyzing fundamentals in real-time...</span>
             </div>
           )}
 
@@ -278,7 +298,7 @@ export default function StockDetailPage() {
                     </p>
                     <div className="mt-1 flex items-center justify-center gap-2">
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${confColors[analysis.confidence]}`}>
-                        Confiança: {analysis.confidence}
+                        Confidence: {analysis.confidence}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         Score: {analysis.score > 0 ? "+" : ""}{analysis.score.toFixed(0)}
@@ -291,7 +311,7 @@ export default function StockDetailPage() {
                 <div className="grid grid-cols-2 gap-4 text-center sm:text-right">
                   {analysis.fair_value_low != null && analysis.fair_value_high != null && (
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Valor Justo</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Fair Value</p>
                       <p className="mt-1 font-mono text-sm font-bold text-primary">
                         {formatCurrency(analysis.fair_value_low, stock.currency)} – {formatCurrency(analysis.fair_value_high, stock.currency)}
                       </p>
@@ -299,7 +319,7 @@ export default function StockDetailPage() {
                   )}
                   {analysis.support != null && analysis.resistance != null && (
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Suporte / Resistência</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Support / Resistance</p>
                       <p className="mt-1 font-mono text-sm">
                         <span className="text-emerald-400">{formatCurrency(analysis.support, stock.currency)}</span>
                         {" / "}
@@ -312,7 +332,7 @@ export default function StockDetailPage() {
 
               {/* Signals */}
               <div>
-                <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Sinais</p>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Signals</p>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {analysis.signals.map((s) => (
                     <div
@@ -336,20 +356,20 @@ export default function StockDetailPage() {
 
               {/* Summary */}
               <div className="rounded-lg border border-border/30 bg-background/50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Resumo</p>
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Summary</p>
                 <p className="mt-2 text-sm leading-relaxed text-foreground/80">{analysis.summary}</p>
               </div>
 
               {/* Disclaimer */}
               <p className="text-[10px] text-muted-foreground/50 text-center">
-                Esta análise é baseada em indicadores fundamentalistas públicos e não constitui recomendação de investimento.
-                Consulte um profissional antes de tomar decisões financeiras.
+                This analysis is based on public fundamental indicators and does not constitute investment advice.
+                Consult a professional before making financial decisions.
               </p>
 
               {/* Re-analyze button */}
               <div className="flex justify-center">
                 <Button variant="outline" size="sm" onClick={loadAnalysis} disabled={analysisLoading} className="gap-2 border-border/50">
-                  <Zap className="h-3 w-3" /> Analisar novamente
+                  <Zap className="h-3 w-3" /> Re-analyze
                 </Button>
               </div>
             </div>
@@ -363,9 +383,9 @@ export default function StockDetailPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <Gauge className="h-5 w-5 text-primary" />
-              Preco Teto Bazin/Barsi
+              Bazin/Barsi Price Ceiling
             </CardTitle>
-            <span className="text-xs text-muted-foreground">Formula: DPA / 6%</span>
+            <span className="text-xs text-muted-foreground">Formula: DPS / 6%</span>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -416,9 +436,9 @@ export default function StockDetailPage() {
                   </div>
                   {/* Labels */}
                   <div className="flex justify-between mt-1.5">
-                    <span className="text-[10px] text-emerald-400">Barato</span>
-                    <span className="text-[10px] text-amber-400">Preco Teto</span>
-                    <span className="text-[10px] text-red-400">Caro</span>
+                    <span className="text-[10px] text-emerald-400">Cheap</span>
+                    <span className="text-[10px] text-amber-400">Price Ceiling</span>
+                    <span className="text-[10px] text-red-400">Expensive</span>
                   </div>
                 </div>
               </div>
@@ -426,13 +446,13 @@ export default function StockDetailPage() {
               {/* Info cards */}
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-lg border border-border/30 bg-background/50 p-3 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Preco Teto Bazin</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Bazin Ceiling</p>
                   <p className="mt-1 text-lg font-bold font-mono text-amber-400">
                     {formatCurrency(analysis.bazin_price, stock.currency)}
                   </p>
                 </div>
                 <div className="rounded-lg border border-border/30 bg-background/50 p-3 text-center">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Preco Atual</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Current Price</p>
                   <p className="mt-1 text-lg font-bold font-mono">
                     {formatCurrency(analysis.current_price, stock.currency)}
                   </p>
@@ -444,7 +464,7 @@ export default function StockDetailPage() {
                     ? "border-red-500/30 bg-red-500/5"
                     : "border-amber-500/30 bg-amber-500/5"
                 }`}>
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Zona</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Zone</p>
                   <p className={`mt-1 text-lg font-bold ${
                     analysis.bazin_zone === "below"
                       ? "text-emerald-400"
@@ -453,17 +473,17 @@ export default function StockDetailPage() {
                       : "text-amber-400"
                   }`}>
                     {analysis.bazin_zone === "below"
-                      ? "ABAIXO"
+                      ? "BELOW"
                       : analysis.bazin_zone === "above"
-                      ? "ACIMA"
-                      : "JUSTO"}
+                      ? "ABOVE"
+                      : "FAIR"}
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">
                     {analysis.bazin_zone === "below"
-                      ? "Oportunidade de compra"
+                      ? "Buying opportunity"
                       : analysis.bazin_zone === "above"
-                      ? "Acima do preco teto"
-                      : "Proximo do preco teto"}
+                      ? "Above price ceiling"
+                      : "Near price ceiling"}
                   </p>
                 </div>
               </div>
@@ -476,7 +496,7 @@ export default function StockDetailPage() {
                       <CircleDollarSign className="h-4 w-4 text-emerald-400" />
                     </div>
                     <div>
-                      <p className="text-[10px] text-muted-foreground">DPA (Dividendo por Acao)</p>
+                      <p className="text-[10px] text-muted-foreground">DPS (Dividend Per Share)</p>
                       <p className="font-mono text-sm font-bold">{formatCurrency(analysis.dividend_per_share, stock.currency)}</p>
                     </div>
                   </div>
@@ -497,7 +517,7 @@ export default function StockDetailPage() {
               {/* Explanation */}
               <div className="rounded-lg border border-border/30 bg-background/50 p-3">
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  <span className="font-semibold text-foreground/80">Formula Bazin/Barsi:</span> O Preco Teto e calculado dividindo o Dividendo por Acao (DPA) dos ultimos 12 meses por 6% (taxa minima aceitavel). Se a acao esta <span className="text-emerald-400 font-medium">abaixo</span> do preco teto, os dividendos pagam mais de 6% a.a. — considerado atrativo para renda passiva.
+                  <span className="font-semibold text-foreground/80">Bazin/Barsi Formula:</span> The Price Ceiling is calculated by dividing the Dividend Per Share (DPS) from the last 12 months by 6% (minimum acceptable rate). If the stock is <span className="text-emerald-400 font-medium">below</span> the ceiling, dividends yield more than 6% p.a. — considered attractive for passive income.
                 </p>
               </div>
             </div>
@@ -520,9 +540,9 @@ export default function StockDetailPage() {
         const maxEntry = history.find((h) => h.close === maxPrice);
 
         const scenarios = [
-          { label: "Na Minima", price: minPrice, date: minEntry?.date, icon: TrendingDown, color: "emerald", desc: "Melhor cenario" },
-          { label: "Na Media", price: avgPrice, date: null, icon: Minus, color: "blue", desc: "Cenario medio" },
-          { label: "Na Maxima", price: maxPrice, date: maxEntry?.date, icon: TrendingUp, color: "red", desc: "Pior cenario" },
+          { label: "At Low", price: minPrice, date: minEntry?.date, icon: TrendingDown, color: "emerald", desc: "Best scenario" },
+          { label: "At Average", price: avgPrice, date: null, icon: Minus, color: "blue", desc: "Average scenario" },
+          { label: "At High", price: maxPrice, date: maxEntry?.date, icon: TrendingUp, color: "red", desc: "Worst scenario" },
         ];
 
         return (
@@ -530,10 +550,10 @@ export default function StockDetailPage() {
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-2">
                 <Calculator className="h-5 w-5 text-primary" />
-                Simulacao de Investimento
+                Investment Simulation
               </CardTitle>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Valor:</span>
+                <span className="text-xs text-muted-foreground">Amount:</span>
                 <div className="flex items-center gap-1">
                   {[1000, 5000, 10000, 50000].map((val) => (
                     <button
@@ -553,7 +573,7 @@ export default function StockDetailPage() {
             </CardHeader>
             <CardContent>
               <p className="text-xs text-muted-foreground mb-4">
-                Se voce tivesse investido <span className="text-foreground font-semibold">{formatCurrency(simAmount, stock.currency)}</span> em {stock.ticker} no ultimo ano:
+                If you had invested <span className="text-foreground font-semibold">{formatCurrency(simAmount, stock.currency)}</span> in {stock.ticker} last year:
               </p>
 
               <div className="grid gap-4 md:grid-cols-3">
@@ -586,41 +606,41 @@ export default function StockDetailPage() {
 
                       <div className="space-y-2">
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">Preco de compra</span>
+                          <span className="text-muted-foreground">Buy price</span>
                           <span className="font-mono font-medium">{formatCurrency(s.price, stock.currency)}</span>
                         </div>
                         {s.date && (
                           <div className="flex justify-between text-xs">
-                            <span className="text-muted-foreground">Data</span>
+                            <span className="text-muted-foreground">Date</span>
                             <span className="font-mono">{formatDate(s.date)}</span>
                           </div>
                         )}
                         {!s.date && (
                           <div className="flex justify-between text-xs">
-                            <span className="text-muted-foreground">Periodo</span>
-                            <span className="font-mono">Media 1 ano</span>
+                            <span className="text-muted-foreground">Period</span>
+                            <span className="font-mono">1 year average</span>
                           </div>
                         )}
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">Quantidade</span>
-                          <span className="font-mono font-medium">{qty} cotas</span>
+                          <span className="text-muted-foreground">Quantity</span>
+                          <span className="font-mono font-medium">{qty} shares</span>
                         </div>
 
                         <div className="my-2 border-t border-border/30" />
 
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">Investido</span>
+                          <span className="text-muted-foreground">Invested</span>
                           <span className="font-mono">{formatCurrency(invested, stock.currency)}</span>
                         </div>
                         <div className="flex justify-between text-xs">
-                          <span className="text-muted-foreground">Valor atual</span>
+                          <span className="text-muted-foreground">Current value</span>
                           <span className="font-mono font-medium">{formatCurrency(currentValue, stock.currency)}</span>
                         </div>
 
                         <div className="my-2 border-t border-border/30" />
 
                         <div className="flex justify-between items-center">
-                          <span className="text-xs text-muted-foreground">Resultado</span>
+                          <span className="text-xs text-muted-foreground">Result</span>
                           <div className="text-right">
                             <p className={`font-mono text-sm font-bold ${isPositive ? "text-emerald-400" : "text-red-400"}`}>
                               {isPositive ? "+" : ""}{formatCurrency(gainLoss, stock.currency)}
@@ -640,21 +660,21 @@ export default function StockDetailPage() {
                 <div className="flex items-start gap-2">
                   <Target className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                   <div>
-                    <p className="text-xs font-semibold text-foreground/80">Preco atual: {formatCurrency(currentPrice, stock.currency)}</p>
+                    <p className="text-xs font-semibold text-foreground/80">Current price: {formatCurrency(currentPrice, stock.currency)}</p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
                       {currentPrice <= avgPrice
-                        ? `Esta ${((1 - currentPrice / avgPrice) * 100).toFixed(1)}% abaixo da media de 1 ano (${formatCurrency(avgPrice, stock.currency)}) — historicamente pode ser um ponto de entrada.`
-                        : `Esta ${((currentPrice / avgPrice - 1) * 100).toFixed(1)}% acima da media de 1 ano (${formatCurrency(avgPrice, stock.currency)}) — preco acima do historico recente.`}
+                        ? `Trading ${((1 - currentPrice / avgPrice) * 100).toFixed(1)}% below the 1-year average (${formatCurrency(avgPrice, stock.currency)}) — historically could be an entry point.`
+                        : `Trading ${((currentPrice / avgPrice - 1) * 100).toFixed(1)}% above the 1-year average (${formatCurrency(avgPrice, stock.currency)}) — price above recent historical levels.`}
                     </p>
                     {analysis && (
                       <p className="text-[11px] mt-1">
                         <span className={recColors[analysis.recommendation]}>
-                          Sinal: {analysis.recommendation.toUpperCase()}
+                          Signal: {analysis.recommendation.toUpperCase()}
                         </span>
                         <span className="text-muted-foreground"> (score {analysis.score > 0 ? "+" : ""}{analysis.score.toFixed(0)})</span>
                         {analysis.fair_value_low != null && analysis.fair_value_high != null && (
                           <span className="text-muted-foreground">
-                            {" "}— Valor justo estimado: {formatCurrency(analysis.fair_value_low, stock.currency)} a {formatCurrency(analysis.fair_value_high, stock.currency)}
+                            {" "}— Estimated fair value: {formatCurrency(analysis.fair_value_low, stock.currency)} to {formatCurrency(analysis.fair_value_high, stock.currency)}
                           </span>
                         )}
                       </p>
@@ -664,7 +684,7 @@ export default function StockDetailPage() {
               </div>
 
               <p className="mt-3 text-center text-[10px] text-muted-foreground/50">
-                Simulacao educacional com dados historicos. Rentabilidade passada nao garante resultados futuros.
+                Educational simulation with historical data. Past performance does not guarantee future results.
               </p>
             </CardContent>
           </Card>
@@ -673,8 +693,8 @@ export default function StockDetailPage() {
 
       <Tabs defaultValue="chart">
         <TabsList>
-          <TabsTrigger value="chart">Gráfico</TabsTrigger>
-          <TabsTrigger value="indicators">Indicadores</TabsTrigger>
+          <TabsTrigger value="chart">Chart</TabsTrigger>
+          <TabsTrigger value="indicators">Indicators</TabsTrigger>
         </TabsList>
 
         <TabsContent value="chart">
@@ -682,32 +702,34 @@ export default function StockDetailPage() {
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="flex items-center gap-2">
                 <Activity className="h-5 w-5 text-primary" />
-                Histórico de Preço (1 ano)
+                Price History (1 year)
               </CardTitle>
             </CardHeader>
             <CardContent>
               {chartData.length === 0 ? (
                 <div className="py-12 text-center">
                   <Activity className="mx-auto h-10 w-10 text-muted-foreground/30" />
-                  <p className="mt-3 text-sm text-muted-foreground">Sem dados históricos.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">No historical data available.</p>
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height={400}>
-                  <LineChart data={chartData}>
+                  <ComposedChart data={chartData} barGap={0} barCategoryGap="5%">
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                     <XAxis
                       dataKey="date"
-                      tick={{ fontSize: 11, fill: "#94a3b8" }}
+                      tick={{ fontSize: 10, fill: "#94a3b8" }}
                       tickFormatter={(v) => {
                         const d = new Date(v);
                         return `${d.getMonth() + 1}/${d.getFullYear().toString().slice(2)}`;
                       }}
                       stroke="rgba(255,255,255,0.1)"
+                      interval="preserveStartEnd"
                     />
                     <YAxis
                       tick={{ fontSize: 11, fill: "#94a3b8" }}
                       domain={["auto", "auto"]}
                       stroke="rgba(255,255,255,0.1)"
+                      tickFormatter={(v) => v.toFixed(2)}
                     />
                     <Tooltip
                       contentStyle={{
@@ -716,18 +738,50 @@ export default function StockDetailPage() {
                         borderRadius: "8px",
                         fontSize: "12px",
                       }}
-                      formatter={(value: number | undefined) => value != null ? formatCurrency(value, stock.currency) : "—"}
-                      labelFormatter={(label) => formatDate(label as string)}
+                      content={({ active, payload, label }) => {
+                        if (!active || !payload || !payload.length) return null;
+                        const data = payload[0].payload;
+                        return (
+                          <div className="bg-gray-900 border border-gray-700 rounded-lg p-3 shadow-lg">
+                            <p className="text-xs text-gray-400 mb-2">{formatDate(label)}</p>
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                              <span className="text-gray-400">Open:</span>
+                              <span className="font-mono text-right">{formatCurrency(data.open, stock.currency)}</span>
+                              <span className="text-gray-400">High:</span>
+                              <span className="font-mono text-right text-emerald-400">{formatCurrency(data.high, stock.currency)}</span>
+                              <span className="text-gray-400">Low:</span>
+                              <span className="font-mono text-right text-red-400">{formatCurrency(data.low, stock.currency)}</span>
+                              <span className="text-gray-400">Close:</span>
+                              <span className={`font-mono text-right font-semibold ${data.isGreen ? "text-emerald-400" : "text-red-400"}`}>
+                                {formatCurrency(data.close, stock.currency)}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      }}
                     />
-                    <Line
-                      type="monotone"
-                      dataKey="close"
-                      stroke="#10b981"
-                      strokeWidth={2}
-                      dot={false}
-                      activeDot={{ r: 4, fill: "#10b981" }}
-                    />
-                  </LineChart>
+                    {/* Candlestick wicks (high-low lines) */}
+                    <Bar dataKey="wickHigh" fill="transparent" />
+                    {/* Candlestick bodies */}
+                    <Bar dataKey="body" minPointSize={1}>
+                      {chartData.map((entry, index) => (
+                        <Cell
+                          key={`cell-${index}`}
+                          fill={entry.isGreen ? "#10b981" : "#ef4444"}
+                          stroke={entry.isGreen ? "#10b981" : "#ef4444"}
+                        />
+                      ))}
+                    </Bar>
+                    {/* Reference line for current price */}
+                    {q?.close && (
+                      <ReferenceLine
+                        y={q.close}
+                        stroke="#6366f1"
+                        strokeDasharray="5 5"
+                        strokeWidth={1}
+                      />
+                    )}
+                  </ComposedChart>
                 </ResponsiveContainer>
               )}
             </CardContent>
@@ -739,14 +793,14 @@ export default function StockDetailPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <BarChart3 className="h-5 w-5 text-primary" />
-                Indicadores Fundamentalistas
+                Fundamental Indicators
               </CardTitle>
             </CardHeader>
             <CardContent>
               {!ind ? (
                 <div className="py-12 text-center">
                   <BarChart3 className="mx-auto h-10 w-10 text-muted-foreground/30" />
-                  <p className="mt-3 text-sm text-muted-foreground">Indicadores não disponíveis.</p>
+                  <p className="mt-3 text-sm text-muted-foreground">Indicators not available.</p>
                 </div>
               ) : (
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -763,7 +817,7 @@ export default function StockDetailPage() {
                           <TableCell className="text-right font-mono">{ind.pb_ratio?.toFixed(2) ?? "—"}</TableCell>
                         </TableRow>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">
-                          <TableCell className="text-muted-foreground">P/Receita</TableCell>
+                          <TableCell className="text-muted-foreground">P/S</TableCell>
                           <TableCell className="text-right font-mono">{ind.ps_ratio?.toFixed(2) ?? "—"}</TableCell>
                         </TableRow>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">
@@ -781,7 +835,7 @@ export default function StockDetailPage() {
                   </div>
 
                   <div>
-                    <h4 className="mb-3 text-xs font-semibold uppercase tracking-widest text-blue-400">Rentabilidade</h4>
+                    <h4 className="mb-3 text-xs font-semibold uppercase tracking-widest text-blue-400">Profitability</h4>
                     <Table>
                       <TableBody>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">
@@ -797,13 +851,13 @@ export default function StockDetailPage() {
                           </TableCell>
                         </TableRow>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">
-                          <TableCell className="text-muted-foreground">Margem Líquida</TableCell>
+                          <TableCell className="text-muted-foreground">Net Margin</TableCell>
                           <TableCell className="text-right font-mono">
                             {ind.net_margin != null ? formatPct(ind.net_margin * 100) : "—"}
                           </TableCell>
                         </TableRow>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">
-                          <TableCell className="text-muted-foreground">Margem EBITDA</TableCell>
+                          <TableCell className="text-muted-foreground">EBITDA Margin</TableCell>
                           <TableCell className="text-right font-mono">
                             {ind.ebitda_margin != null ? formatPct(ind.ebitda_margin * 100) : "—"}
                           </TableCell>
@@ -813,15 +867,15 @@ export default function StockDetailPage() {
                   </div>
 
                   <div>
-                    <h4 className="mb-3 text-xs font-semibold uppercase tracking-widest text-amber-400">Saúde Financeira</h4>
+                    <h4 className="mb-3 text-xs font-semibold uppercase tracking-widest text-amber-400">Financial Health</h4>
                     <Table>
                       <TableBody>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">
-                          <TableCell className="text-muted-foreground">Dívida/PL</TableCell>
+                          <TableCell className="text-muted-foreground">Debt/Equity</TableCell>
                           <TableCell className="text-right font-mono">{ind.debt_to_equity?.toFixed(2) ?? "—"}</TableCell>
                         </TableRow>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">
-                          <TableCell className="text-muted-foreground">Liquidez Corrente</TableCell>
+                          <TableCell className="text-muted-foreground">Current Ratio</TableCell>
                           <TableCell className="text-right font-mono">{ind.current_ratio?.toFixed(2) ?? "—"}</TableCell>
                         </TableRow>
                         <TableRow className="border-border/30 hover:bg-white/[0.02]">

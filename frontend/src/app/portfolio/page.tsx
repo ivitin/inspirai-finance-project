@@ -88,7 +88,7 @@ export default function PortfolioPage() {
       setTradePrice("");
       await selectPortfolio(activePortfolio.id);
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Erro ao registrar trade");
+      alert(err instanceof Error ? err.message : "Error recording trade");
     }
   }
 
@@ -98,7 +98,7 @@ export default function PortfolioPage() {
     return (
       <div className="flex items-center justify-center py-24">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        <span className="ml-3 text-sm text-muted-foreground">Carregando...</span>
+        <span className="ml-3 text-sm text-muted-foreground">Loading...</span>
       </div>
     );
   }
@@ -122,20 +122,20 @@ export default function PortfolioPage() {
         </div>
         {!showCreate ? (
           <Button variant="outline" size="sm" onClick={() => setShowCreate(true)} className="gap-1 border-border/50">
-            <Plus className="h-4 w-4" /> Nova Carteira
+            <Plus className="h-4 w-4" /> New Portfolio
           </Button>
         ) : (
           <div className="flex gap-2">
             <input
               type="text"
               className={inputClasses}
-              placeholder="Nome da carteira"
+              placeholder="Portfolio name"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleCreatePortfolio()}
             />
-            <Button size="sm" onClick={handleCreatePortfolio}>Criar</Button>
-            <Button size="sm" variant="ghost" onClick={() => setShowCreate(false)}>Cancelar</Button>
+            <Button size="sm" onClick={handleCreatePortfolio}>Create</Button>
+            <Button size="sm" variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button>
           </div>
         )}
       </div>
@@ -146,7 +146,7 @@ export default function PortfolioPage() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
               <Briefcase className="h-7 w-7 text-primary" />
             </div>
-            <p className="mt-4 text-muted-foreground">Crie sua primeira carteira para começar</p>
+            <p className="mt-4 text-muted-foreground">Create your first portfolio to get started</p>
           </CardContent>
         </Card>
       ) : (
@@ -155,7 +155,7 @@ export default function PortfolioPage() {
           <div className="grid gap-4 md:grid-cols-4">
             <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Total Investido</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Invested</CardTitle>
                 <div className="rounded-lg bg-blue-500/10 p-2">
                   <DollarSign className="h-4 w-4 text-blue-400" />
                 </div>
@@ -168,7 +168,7 @@ export default function PortfolioPage() {
             </Card>
             <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Valor de Mercado</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Market Value</CardTitle>
                 <div className="rounded-lg bg-emerald-500/10 p-2">
                   <BarChart3 className="h-4 w-4 text-emerald-400" />
                 </div>
@@ -181,7 +181,7 @@ export default function PortfolioPage() {
             </Card>
             <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Lucro/Prejuízo</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Profit/Loss</CardTitle>
                 <div className="rounded-lg bg-violet-500/10 p-2">
                   <TrendingUp className="h-4 w-4 text-violet-400" />
                 </div>
@@ -194,7 +194,7 @@ export default function PortfolioPage() {
             </Card>
             <Card className="border-border/50 bg-gradient-to-br from-card to-card/80">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Rentabilidade</CardTitle>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Return</CardTitle>
                 <div className="rounded-lg bg-amber-500/10 p-2">
                   <Percent className="h-4 w-4 text-amber-400" />
                 </div>
@@ -209,17 +209,17 @@ export default function PortfolioPage() {
 
           <Tabs defaultValue="positions">
             <TabsList>
-              <TabsTrigger value="positions">Posições</TabsTrigger>
+              <TabsTrigger value="positions">Positions</TabsTrigger>
               <TabsTrigger value="trades">Trades</TabsTrigger>
             </TabsList>
 
             <TabsContent value="positions">
               <Card className="border-border/50">
                 <CardHeader className="flex flex-row items-center justify-between">
-                  <CardTitle>Posições</CardTitle>
+                  <CardTitle>Positions</CardTitle>
                   {!showTrade ? (
                     <Button size="sm" onClick={() => setShowTrade(true)} className="gap-1">
-                      <Plus className="h-4 w-4" /> Registrar Trade
+                      <Plus className="h-4 w-4" /> Record Trade
                     </Button>
                   ) : (
                     <div className="flex gap-2 items-end">
@@ -235,20 +235,20 @@ export default function PortfolioPage() {
                         value={tradeType}
                         onChange={(e) => setTradeType(e.target.value)}
                       >
-                        <option value="buy">Compra</option>
-                        <option value="sell">Venda</option>
+                        <option value="buy">Buy</option>
+                        <option value="sell">Sell</option>
                       </select>
                       <input
                         type="number"
                         className={`w-20 ${inputClasses}`}
-                        placeholder="Qtd"
+                        placeholder="Qty"
                         value={tradeQty}
                         onChange={(e) => setTradeQty(e.target.value)}
                       />
                       <input
                         type="number"
                         className={`w-24 ${inputClasses}`}
-                        placeholder="Preço"
+                        placeholder="Price"
                         value={tradePrice}
                         onChange={(e) => setTradePrice(e.target.value)}
                       />
@@ -261,20 +261,20 @@ export default function PortfolioPage() {
                   {activePortfolio.positions.length === 0 ? (
                     <div className="py-12 text-center">
                       <Briefcase className="mx-auto h-10 w-10 text-muted-foreground/30" />
-                      <p className="mt-3 text-sm text-muted-foreground">Nenhuma posição. Registre um trade.</p>
+                      <p className="mt-3 text-sm text-muted-foreground">No positions. Record a trade.</p>
                     </div>
                   ) : (
                     <Table>
                       <TableHeader>
                         <TableRow className="border-border/50 hover:bg-transparent">
                           <TableHead>Ticker</TableHead>
-                          <TableHead>Nome</TableHead>
-                          <TableHead className="text-right">Qtd</TableHead>
-                          <TableHead className="text-right">PM</TableHead>
-                          <TableHead className="text-right">Preço Atual</TableHead>
-                          <TableHead className="text-right">Valor</TableHead>
-                          <TableHead className="text-right">L/P</TableHead>
-                          <TableHead className="text-right">L/P %</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead className="text-right">Qty</TableHead>
+                          <TableHead className="text-right">Avg Price</TableHead>
+                          <TableHead className="text-right">Current Price</TableHead>
+                          <TableHead className="text-right">Value</TableHead>
+                          <TableHead className="text-right">P/L</TableHead>
+                          <TableHead className="text-right">P/L %</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -318,25 +318,25 @@ export default function PortfolioPage() {
             <TabsContent value="trades">
               <Card className="border-border/50">
                 <CardHeader>
-                  <CardTitle>Histórico de Trades</CardTitle>
+                  <CardTitle>Trade History</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {trades.length === 0 ? (
                     <div className="py-12 text-center">
                       <TrendingUp className="mx-auto h-10 w-10 text-muted-foreground/30" />
-                      <p className="mt-3 text-sm text-muted-foreground">Nenhum trade registrado.</p>
+                      <p className="mt-3 text-sm text-muted-foreground">No trades recorded.</p>
                     </div>
                   ) : (
                     <Table>
                       <TableHeader>
                         <TableRow className="border-border/50 hover:bg-transparent">
-                          <TableHead>Data</TableHead>
-                          <TableHead>Tipo</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Type</TableHead>
                           <TableHead>Ticker</TableHead>
-                          <TableHead className="text-right">Qtd</TableHead>
-                          <TableHead className="text-right">Preço</TableHead>
+                          <TableHead className="text-right">Qty</TableHead>
+                          <TableHead className="text-right">Price</TableHead>
                           <TableHead className="text-right">Total</TableHead>
-                          <TableHead>Notas</TableHead>
+                          <TableHead>Notes</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -349,7 +349,7 @@ export default function PortfolioPage() {
                                   ? "bg-emerald-500/10 text-emerald-400"
                                   : "bg-red-500/10 text-red-400"
                               }`}>
-                                {t.type === "buy" ? "Compra" : "Venda"}
+                                {t.type === "buy" ? "Buy" : "Sell"}
                               </span>
                             </TableCell>
                             <TableCell className="font-semibold">{t.stock_id.slice(0, 8)}</TableCell>

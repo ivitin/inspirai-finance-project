@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { api, type ChatConversation, type ChatMessage } from "@/lib/api";
@@ -85,12 +87,12 @@ export default function ChatPage() {
       {/* Sidebar - conversations */}
       <div className="w-64 flex-shrink-0 flex flex-col gap-2">
         <Button onClick={handleNewChat} className="w-full gap-2" variant="outline">
-          <Plus className="h-4 w-4" /> Nova conversa
+          <Plus className="h-4 w-4" /> New conversation
         </Button>
         <div className="flex-1 overflow-y-auto space-y-1">
           {conversations.length === 0 && (
             <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-              Nenhuma conversa ainda
+              No conversations yet
             </p>
           )}
           {conversations.map((c) => (
@@ -128,10 +130,10 @@ export default function ChatPage() {
                 </div>
                 <div>
                   <p className="text-lg font-semibold">InspirAI Chat</p>
-                  <p className="text-sm text-muted-foreground">Pergunte sobre ações, indicadores ou estratégias de investimento</p>
+                  <p className="text-sm text-muted-foreground">Ask about stocks, indicators or investment strategies</p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2 pt-2">
-                  {["O que é P/L?", "Compare PETR4 e VALE3", "Melhores DY do Brasil"].map((s) => (
+                  {["What is P/E?", "Compare PETR4 and VALE3", "Best dividend yields in Brazil"].map((s) => (
                     <button
                       key={s}
                       onClick={() => setInput(s)}
@@ -161,7 +163,26 @@ export default function ChatPage() {
                     : "bg-muted/50 border border-border/50"
                 }`}
               >
-                <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.content}</p>
+                {msg.role === "assistant" ? (
+                  <div className="prose prose-sm prose-invert max-w-none text-sm leading-relaxed
+                    prose-headings:text-foreground prose-headings:font-semibold prose-headings:mt-3 prose-headings:mb-1.5
+                    prose-h1:text-base prose-h2:text-sm prose-h3:text-sm
+                    prose-p:text-muted-foreground prose-p:my-1.5
+                    prose-strong:text-foreground prose-strong:font-semibold
+                    prose-ul:my-1.5 prose-ol:my-1.5 prose-li:text-muted-foreground prose-li:my-0.5
+                    prose-code:text-primary prose-code:bg-primary/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-md prose-code:text-xs prose-code:before:content-none prose-code:after:content-none
+                    prose-pre:bg-black/30 prose-pre:border prose-pre:border-border/50 prose-pre:rounded-xl prose-pre:my-2
+                    prose-table:text-xs prose-th:text-foreground prose-th:font-semibold prose-th:px-3 prose-th:py-1.5 prose-th:border-border/50
+                    prose-td:text-muted-foreground prose-td:px-3 prose-td:py-1.5 prose-td:border-border/50
+                    prose-a:text-primary prose-a:no-underline hover:prose-a:underline
+                    prose-hr:border-border/50 prose-hr:my-3
+                    prose-blockquote:border-primary/30 prose-blockquote:text-muted-foreground
+                  ">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.content}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.content}</p>
+                )}
                 <p className="mt-2 text-[10px] opacity-50">
                   {formatDateTime(msg.created_at)}
                 </p>
@@ -200,7 +221,7 @@ export default function ChatPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Pergunte sobre ações, indicadores, estratégias..."
+              placeholder="Ask about stocks, indicators, strategies..."
               className="flex-1 rounded-xl border border-border/50 bg-background px-4 py-2.5 text-sm transition-colors focus:border-primary/50 focus:outline-none focus:ring-2 focus:ring-primary/20"
               disabled={sending}
             />

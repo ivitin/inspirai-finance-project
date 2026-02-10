@@ -70,49 +70,49 @@ export default function ScreenerPage() {
       <Card className="border-border/50">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Filter className="h-5 w-5 text-primary" /> Filtros
+            <Filter className="h-5 w-5 text-primary" /> Filters
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
-              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Mercado</label>
+              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Market</label>
               <select
                 className={inputClasses}
                 value={market}
                 onChange={(e) => setMarket(e.target.value)}
               >
-                <option value="">Todos</option>
-                <option value="BR">Brasil (B3)</option>
-                <option value="US">EUA (NYSE/Nasdaq)</option>
+                <option value="">All</option>
+                <option value="BR">Brazil (B3)</option>
+                <option value="US">USA (NYSE/Nasdaq)</option>
               </select>
             </div>
             <div>
-              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">P/L máximo</label>
+              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Max P/E</label>
               <input
                 type="number"
                 className={inputClasses}
-                placeholder="Ex: 15"
+                placeholder="e.g. 15"
                 value={peMax}
                 onChange={(e) => setPeMax(e.target.value)}
               />
             </div>
             <div>
-              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">DY mínimo (%)</label>
+              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Min DY (%)</label>
               <input
                 type="number"
                 className={inputClasses}
-                placeholder="Ex: 5"
+                placeholder="e.g. 5"
                 value={dyMin}
                 onChange={(e) => setDyMin(e.target.value)}
               />
             </div>
             <div>
-              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">ROE mínimo (%)</label>
+              <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Min ROE (%)</label>
               <input
                 type="number"
                 className={inputClasses}
-                placeholder="Ex: 15"
+                placeholder="e.g. 15"
                 value={roeMin}
                 onChange={(e) => setRoeMin(e.target.value)}
               />
@@ -120,7 +120,7 @@ export default function ScreenerPage() {
             <div className="flex items-end">
               <Button onClick={handleSearch} disabled={loading} className="w-full gap-2">
                 <Search className="h-4 w-4" />
-                {loading ? "Buscando..." : "Buscar"}
+                {loading ? "Searching..." : "Search"}
               </Button>
             </div>
           </div>
@@ -133,10 +133,10 @@ export default function ScreenerPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5 text-primary" />
-              Resultados
+              Results
             </CardTitle>
             <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-              {results.length} ações
+              {results.length} stocks
             </span>
           </CardHeader>
           <CardContent>
@@ -144,7 +144,7 @@ export default function ScreenerPage() {
               <div className="py-12 text-center">
                 <Filter className="mx-auto h-10 w-10 text-muted-foreground/30" />
                 <p className="mt-3 text-sm text-muted-foreground">
-                  {loading ? "Buscando..." : "Nenhuma ação encontrada com os filtros selecionados."}
+                  {loading ? "Searching..." : "No stocks found with selected filters."}
                 </p>
               </div>
             ) : (
@@ -153,12 +153,12 @@ export default function ScreenerPage() {
                   <TableHeader>
                     <TableRow className="border-border/50 hover:bg-transparent">
                       <TableHead>Ticker</TableHead>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>Mercado</TableHead>
-                      <TableHead>Setor</TableHead>
-                      <TableHead className="text-right">Preço</TableHead>
-                      <TableHead className="text-right">P/L</TableHead>
-                      <TableHead className="text-right">P/VP</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Market</TableHead>
+                      <TableHead>Sector</TableHead>
+                      <TableHead className="text-right">Price</TableHead>
+                      <TableHead className="text-right">P/E</TableHead>
+                      <TableHead className="text-right">P/B</TableHead>
                       <TableHead className="text-right">DY</TableHead>
                       <TableHead className="text-right">ROE</TableHead>
                       <TableHead className="text-right">Market Cap</TableHead>
